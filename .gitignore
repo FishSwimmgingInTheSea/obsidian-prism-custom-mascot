@@ -1,0 +1,14 @@
+# Local scratch & generated media (never commit copyrighted character assets)
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.bak
+dual-mascot-rig*.js
+scratch/
+tmp/
+dist/
+node_modules/
+.DS_Store
+Thumbs.db
