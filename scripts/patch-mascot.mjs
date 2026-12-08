@@ -108,12 +108,18 @@ const customHelper = `
   const CUSTOM_PET_SPRITE_SRC = 'data:image/png;base64,${pngB64}';
   let CUSTOM_PET_IMG_OBJ = null;
   let CUSTOM_PET_IMG_READY = false;
-  function getCustomPetSpriteImg() {
+  const CUSTOM_PET_ONLOAD_CBS = new Set();
+  function getCustomPetSpriteImg(onReady) {
+    if (typeof onReady === 'function' && !CUSTOM_PET_IMG_READY) CUSTOM_PET_ONLOAD_CBS.add(onReady);
     if (CUSTOM_PET_IMG_OBJ) return CUSTOM_PET_IMG_OBJ;
     const ImgCtor = (typeof window !== 'undefined' && window.Image) || (typeof globalThis !== 'undefined' && globalThis.Image);
     if (!ImgCtor) return null;
     const img = new ImgCtor();
-    img.onload = () => { CUSTOM_PET_IMG_READY = true; };
+    img.onload = () => {
+      CUSTOM_PET_IMG_READY = true;
+      for (const cb of CUSTOM_PET_ONLOAD_CBS) { try { cb(); } catch {} }
+      CUSTOM_PET_ONLOAD_CBS.clear();
+    };
     img.src = CUSTOM_PET_SPRITE_SRC;
     if (img.complete && img.naturalWidth > 0) CUSTOM_PET_IMG_READY = true;
     CUSTOM_PET_IMG_OBJ = img;
@@ -325,7 +331,7 @@ const customHelper = `
     ctx.restore();
   }
   function renderCustomPetActor(canvas, dpr, opts) {
-    const img = getCustomPetSpriteImg();
+    const img = getCustomPetSpriteImg(opts.onImgReady);
     if (!img || !img.complete || !(img.naturalWidth > 0)) return false;
     const ctx = opts.ctx || canvas._ctx || (canvas._ctx = canvas.getContext('2d'));
     if (!ctx) return false;
@@ -558,7 +564,7 @@ if (!code.includes(anchorRender)) throw new Error('anchorRender not found');
 code = code.replace(
   anchorRender,
   `          const drewCustom = a.kind === CUSTOM_PET_SLOT && renderCustomPetActor(a.canvas, dpr, {
-            ctx: a._ctx, mirror: flip, tyPx: snappedTy, sqW, sqH, pose: effectivePose, tickIdx, dragging: a.dragging, leaping: !!a.leap, dozing, vx: a.vx, streaming: !!streaming, patrolDir: a.patrolDir
+            ctx: a._ctx, mirror: flip, tyPx: snappedTy, sqW, sqH, pose: effectivePose, tickIdx, dragging: a.dragging, leaping: !!a.leap, dozing, vx: a.vx, streaming: !!streaming, patrolDir: a.patrolDir, onImgReady: () => { if (!disposed && a.lastRender) { a.lastRender.poseKey = null; a.lastRender.ek = null; renderAllFrames(); } }
           });
           if (!drewCustom) {
             renderPixelLayers(a.canvas, dpr, OX, OY, PX, PALETTES[a.kind], layers, {
